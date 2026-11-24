@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Simulador PID – Posição de Azimute de Antena</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<header>
+  <h1>Simulador PID – Posição de Azimute de Antena</h1>
+  <p>Planta do Nise (<em>Engenharia de Sistemas de Controle</em>, 6ª ed., Configuração 1). Altere os valores e veja a resposta na hora.</p>
+</header>
+
+<main>
+  <aside id="inputs">
+    <section>
+      <h2>Planta</h2>
+      <div class="grid">
+        <label>Kpot (V/rad)<input data-k="plant.Kpot"></label>
+        <label>Kg (engrenagem)<input data-k="plant.Kg"></label>
+        <label>K1 (amplificador)<input data-k="plant.K1"></label>
+        <label>a (polo do amplif.)<input data-k="plant.a"></label>
+        <label>Km (motor)<input data-k="plant.Km"></label>
+        <label>am (polo do motor)<input data-k="plant.am"></label>
+      </div>
+    </section>
+
+    <section>
+      <h2>Controlador</h2>
+      <label class="row">Tipo
+        <select id="mode">
+          <option value="pid">PID</option>
+          <option value="p">Somente proporcional (K)</option>
+        </select>
+      </label>
+      <div class="grid">
+        <label>Kp<input data-k="ctrl.Kp"></label>
+        <label class="pid-only">Ki (s⁻¹)<input data-k="ctrl.Ki"></label>
+        <label class="pid-only">Kd (s)<input data-k="ctrl.Kd"></label>
+        <label class="pid-only">N (filtro deriv.)<input data-k="sim.N"></label>
+      </div>
+      <p class="derived pid-only" id="times"></p>
+      <div class="buttons pid-only">
+        <button id="btn-zn">Usar Ziegler-Nichols</button>
+        <button id="btn-tl">Usar relé + Tyreus-Luyben</button>
+      </div>
+    </section>
+
+    <section>
+      <h2>Simulação</h2>
+      <div class="grid">
+        <label>Degrau na referência (rad)<input data-k="sim.ref"></label>
+        <label>Tempo final MF (s)<input data-k="sim.tEnd"></label>
+        <label>Tempo final MA (s)<input data-k="sim.tOL"></label>
+        <label>Amplitude do relé d (V)<input data-k="sim.relayD"></label>
+      </div>
+      <label class="row check"><input type="checkbox" id="satOn"> Limitar u(t) a ±<input data-k="sim.uMax" class="short"> V</label>
+      <label class="row check"><input type="checkbox" id="compare" checked> Comparar com ZN e relé + TL</label>
+    </section>
+
+    <button id="btn-reset" class="secondary">Restaurar valores padrão</button>
+    <p id="msg" class="msg"></p>
+  </aside>
+
+  <div id="results">
+    <section class="card">
+      <h2>1. Planta e malha aberta</h2>
+      <div class="two">
+        <div>
+          <p class="tf" id="tf-p"></p>
+          <p class="tf" id="tf-g"></p>
+          <p><strong>Polos:</strong> <span id="ol-poles"></span></p>
+          <p class="note" id="ol-note"></p>
+        </div>
+        <div id="chart-ol" class="chart"></div>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>2. Critério de Routh (fechamento com ganho K)</h2>
+      <div class="two">
+        <table id="routh"></table>
+        <div id="routh-res"></div>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>3. Sintonia</h2>
+      <div class="two">
+        <table id="tuning"></table>
+        <div id="chart-relay" class="chart small"></div>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>4. Malha fechada</h2>
+      <div class="two">
+        <div id="chart-y" class="chart"></div>
+        <div id="chart-u" class="chart"></div>
+      </div>
+      <div class="two">
+        <table id="metrics"></table>
+        <div>
+          <table id="poles"></table>
+          <div id="chart-poles" class="chart small"></div>
+        </div>
+      </div>
+    </section>
+  </div>
+</main>
+
+<footer>
+  <p>Modelo linear simulado por Runge-Kutta de 4ª ordem (passo de 0,1 ms). O PID age sobre o erro em tensão, Kpot·(θi − θo); o termo derivativo tem filtro Td/N. Os polos em malha fechada são calculados com o PID ideal.</p>
+</footer>
+
+<script type="module" src="js/app.js"></script>
+</body>
+</html>
