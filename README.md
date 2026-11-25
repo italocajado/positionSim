@@ -1,4 +1,4 @@
-# Simulador PID – Posição de Azimute de Antena
+# PositionSim – Simulador PID de Posição de Azimute de Antena
 
 Simulador web do trabalho em equipe de **Sistemas de Controle (Controlador PID)**. A planta é o sistema de controle de posição de azimute de antena de Nise, *Engenharia de Sistemas de Controle*, 6ª ed. (Configuração 1).
 
@@ -32,7 +32,7 @@ python3 -m http.server 8000
 
 ### Publicar no GitHub Pages
 
-Em **Settings → Pages**, escolha **Deploy from a branch**, a branch `main` e a pasta `/ (root)`. O link fica no formato `https://<usuario>.github.io/<repositorio>/`.
+Em **Settings → Pages**, escolha **Deploy from a branch**, a branch `main` e a pasta `/ (root)`. O link fica no formato `https://italocajado.github.io/positionSim/`.
 
 ## Modelo
 
