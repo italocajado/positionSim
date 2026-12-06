@@ -68,14 +68,29 @@ disp('Polos com K = 2000 (estável):');  disp(pole(feedback(2000*G, 1)));
 disp('Polos com K = 3000 (instável):'); disp(pole(feedback(3000*G, 1)));
 
 %% Item 5 - Diagrama de blocos e comportamento em malha aberta e fechada
+% K escolhido pelo amortecimento desejado (sem tentativa e erro):
+% desprezando o polo rápido em -a, G(s) ~ (kG/a)/[s(s+am)].
+% Malha fechada: s^2 + am*s + (kG/a)*K = s^2 + 2*zeta*wn*s + wn^2
+%   -> 2*zeta*wn = am  e  wn^2 = (kG/a)*K  ->  K = (am/(2*zeta))^2/(kG/a)
 fprintf('\n===== ITEM 5 =====\n');
-figure('Name','Item 5 - Malha fechada com ganho K');
-step(feedback(1*G,1), feedback(100*G,1), feedback(1000*G,1), 20); grid on;
-legend('K = 1','K = 100','K = 1000','Location','southeast');
-title('Item 5 - Malha fechada com controle proporcional');
-for K = [1 100 1000]
-    fprintf('K = %4d -> polos: %s\n', K, mat2str(pole(feedback(K*G,1)).', 4));
+k2 = kG/a;
+zetas = [1.5 1 0.7 0.5];                     % super, crítico, sub, sub
+Kaprox = (am./(2*zetas)).^2 / k2;
+fprintf('Fórmula: K = %.2f / zeta^2\n', (am/2)^2/k2);
+figure('Name','Item 5 - K escolhido pelo amortecimento'); hold on; grid on;
+for i = 1:numel(zetas)
+    T5 = feedback(Kaprox(i)*G, 1);
+    step(T5, 25);
+    [wn5, z5, p5] = damp(T5);
+    [~, j] = min(abs(real(p5)));                 % polo mais lento (dominante)
+    info5 = stepinfo(T5);
+    fprintf('zeta desejado = %.1f -> K = %.1f ; zeta obtido (3a ordem) = %.3f ; wn = %.3f ; Mp = %.1f %% ; ts = %.2f s\n', ...
+        zetas(i), Kaprox(i), z5(j), wn5(j), info5.Overshoot, info5.SettlingTime);
 end
+legend(compose('K = %.1f (\\zeta = %.1f)', [Kaprox; zetas]'), 'Location','southeast'); hold off;
+title('Item 5 - Malha fechada com K escolhido pelo amortecimento');
+figure('Name','Item 5 - Lugar das raízes'); rlocus(G); axis([-2.2 0.6 -15 15]); grid on;
+title('Item 5 - Lugar das raízes (K = 10,9 no ponto de saída do eixo real)');
 if usarSimulink
     criarDiagramas();   % cria antena_malha_aberta e antena_malha_fechada_pid
     fprintf('Diagramas de blocos criados no Simulink.\n');
