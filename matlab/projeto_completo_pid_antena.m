@@ -149,19 +149,36 @@ C  = pid(Kp, Ki, Kd);                        % PID ideal
 fprintf('Controlador escolhido: Kp = %g ; Ki = %g 1/s ; Kd = %g s\n', Kp, Ki, Kd);
 disp('Zeros do controlador:'); disp(roots([Kd Kp Ki]));
 
-%% Item 10 - Saída e sinal de controle
+%% Item 10 - Saída e sinal de controle (PID e PI-D)
 fprintf('\n===== ITEM 10 =====\n');
-Cf = pid(Kp, Ki, Kd, Kd/(Kp*N));             % com filtro no derivativo
-T  = feedback(Cf*G, 1);                      % theta_o/theta_i
-Tu = feedback(Kpot*Cf, P);                   % U/theta_i (sinal de controle)
-[u, tu] = step(ref*Tu, 3);
-info = stepinfo(ref*T);
-fprintf('Saída: sobressinal = %.1f %% ; acomodação (2%%) = %.2f s\n', info.Overshoot, info.SettlingTime);
-fprintf('Sinal de controle: pico = %.0f V ; valor final = %.2f V\n', max(abs(u)), u(end));
+Tf = Kd/(Kp*N);                                  % filtro do derivativo
+Cf = pid(Kp, Ki, Kd, Tf);                        % PID com filtro (derivativo sobre o erro)
+Cr = pid(Kp, Ki);                                % PI-D: parte que age sobre a referência (sem D)
+Cy = Cf;                                         % PI-D: parte que age sobre a saída (com D)
+
+T_pid   = feedback(Cf*G, 1);                     % PID : theta_o/theta_i
+Tu_pid  = Kpot * feedback(Cf, G);                % PID : U/theta_i (sinal de controle)
+T_pid2  = minreal(Cr * feedback(G, Cy));         % PI-D: theta_o/theta_i
+Tu_pid2 = minreal(Kpot * Cr * feedback(1, Cy*G));% PI-D: U/theta_i (sinal de controle)
+
+[u1, t1] = step(ref*Tu_pid, 3);
+[u2, t2] = step(ref*Tu_pid2, 3);
+info1 = stepinfo(ref*T_pid);
+info2 = stepinfo(ref*T_pid2);
+fprintf('PID : sobressinal = %.1f %% ; acomodação = %.2f s ; pico de u = %.0f V\n', ...
+        info1.Overshoot, info1.SettlingTime, max(abs(u1)));
+fprintf('PI-D: sobressinal = %.1f %% ; acomodação = %.2f s ; pico de u = %.0f V\n', ...
+        info2.Overshoot, info2.SettlingTime, max(abs(u2)));
+
 figure('Name','Item 10 - Saída e sinal de controle');
-subplot(2,1,1); step(ref*T, 3); grid on; title('Item 10 - Saída \theta_o(t)'); ylabel('\theta_o (rad)');
-subplot(2,1,2); plot(tu, u); grid on; title('Item 10 - Sinal de controle u(t)');
-xlabel('Tempo (s)'); ylabel('u (V)'); ylim([-500 500]);
+subplot(2,1,1);
+step(ref*T_pid, ref*T_pid2, 3); grid on; legend('PID','PI-D');
+title('Item 10 - Saída \theta_o(t)'); ylabel('\theta_o (rad)');
+subplot(2,1,2);
+plot(t1, u1, t2, u2); grid on; ylim([-500 500]); legend('PID','PI-D');
+title(sprintf('Item 10 - Sinal de controle u(t): pico %.0f V (PID) e %.0f V (PI-D)', ...
+      max(abs(u1)), max(abs(u2))));
+xlabel('Tempo (s)'); ylabel('u (V)');
 
 %% Item 11 - Raízes, fator de amortecimento, frequência natural e tipo de amortecimento
 fprintf('\n===== ITEM 11 =====\n');
